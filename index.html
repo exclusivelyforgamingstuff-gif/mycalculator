@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refund Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 350px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #d32f2f;
+        }
+
+        .input-group {
+            margin: 10px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 45%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .input-group input[type="button"],
+        .input-group button {
+            background-color: #d32f2f;
+            color: white;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            padding: 10px;
+        }
+
+        .input-group input[type="button"]:hover,
+        .input-group button:hover {
+            background-color: #b71c1c;
+        }
+
+        .error {
+            color: red;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .result {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .flex-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .flex-container input {
+            width: 45%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Refund Calculator</h1>
+
+    <div class="input-group">
+        <label for="orderType">Is this order:</label>
+        <select id="orderType" onchange="toggleNote()">
+            <option value="ONE_TIME">ONE_TIME/Marketplace order</option>
+            <option value="MEAL_PLAN">MEAL_PLAN/WSS order</option>
+        </select>
+    </div>
+
+    <div id="note" class="hidden">
+        <div class="note">Note: Please refer to WSS pricing and not the price in Admin for meal plan orders.</div>
+    </div>
+
+    <div id="refundFieldsContainer">
+        <div class="input-group">
+            <div class="flex-container">
+                <input type="text" id="amountRefund1" placeholder="Enter amount of refund">
+                <input type="number" id="quantity1" placeholder="Enter quantity">
+            </div>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <button type="button" onclick="addRefundFields()">Add More Refund Fields</button>
+    </div>
+
+    <div class="input-group">
+        <label for="subtotal">Subtotal ($):</label>
+        <input type="text" id="subtotal" placeholder="Enter subtotal">
+    </div>
+
+    <div class="input-group">
+        <label for="promoDiscount">Promo Discount ($):</label>
+        <input type="text" id="promoDiscount" placeholder="Enter promo discount (if any)">
+    </div>
+
+    <div class="input-group">
+        <label for="serviceFee">Service Fee ($):</label>
+        <input type="text" id="serviceFee" placeholder="Enter service fee">
+    </div>
+
+    <div class="input-group">
+        <label for="salesTax">Sales Tax ($):</label>
+        <input type="text" id="salesTax" placeholder="Enter sales tax (if any)">
+    </div>
+
+    <div class="input-group">
+        <label for="customerPaid">Customer Paid ($):</label>
+        <input type="text" id="customerPaid" placeholder="Enter amount paid">
+    </div>
+
+    <div class="input-group">
+        <input type="button" value="Calculate Refund" onclick="calculateRefund()">
+    </div>
+
+    <div id="errorMessage" class="error"></div>
+    <div id="result" class="result"></div>
+</div>
+
+<script>
+    const validRefundAmounts = [13.50, 17.50, 19.50, 6.00, 8.00, 3.00, 14.00, 9.00, 12.00];
+
+    let refundFieldsCount = 1;
+
+    function toggleNote() {
+        const orderType = document.getElementById('orderType').value;
+        const note = document.getElementById('note');
+        if (orderType === 'MEAL_PLAN') {
+            note.classList.remove('hidden');
+        } else {
+            note.classList.add('hidden');
+        }
+    }
+
+    function addRefundFields() {
+        if (refundFieldsCount >= 20) return;
+        refundFieldsCount++;
+
+        const container = document.getElementById('refundFieldsContainer');
+        const newRefundField = document.createElement('div');
+        newRefundField.classList.add('input-group');
+        newRefundField.innerHTML = `
+            <div class="flex-container">
+                <input type="text" id="amountRefund${refundFieldsCount}" placeholder="Enter amount of refund">
+                <input type="number" id="quantity${refundFieldsCount}" placeholder="Enter quantity">
+            </div>
+        `;
+        container.appendChild(newRefundField);
+    }
+
+    function isRefundValid(refundAmount) {
+        return validRefundAmounts.includes(parseFloat(refundAmount));
+    }
+
+    function calculateRefund() {
+        const orderType = document.getElementById('orderType').value;
+
+        const getValue = (id) => document.getElementById(id).value.trim();
+        const hasDollarSign = (value) => value.includes('$');
+
+        const subtotalRaw = getValue('subtotal');
+        const promoDiscountRaw = getValue('promoDiscount');
+        const serviceFeeRaw = getValue('serviceFee');
+        const salesTaxRaw = getValue('salesTax');
+        const customerPaidRaw = getValue('customerPaid');
+
+        const numericFields = [subtotalRaw, promoDiscountRaw, serviceFeeRaw, salesTaxRaw, customerPaidRaw];
+        const hasDollarInNumericFields = numericFields.some(hasDollarSign);
+
+        if (hasDollarInNumericFields) {
+            document.getElementById('errorMessage').innerText =
+                'Please enter valid numeric values for all fields and remove "$".';
+            document.getElementById('result').innerText = "";
+            return;
+        }
+
+        let subtotal = parseFloat(subtotalRaw);
+        let promoDiscount = parseFloat(promoDiscountRaw) || 0;
+        let serviceFee = parseFloat(serviceFeeRaw);
+        let salesTax = parseFloat(salesTaxRaw) || 0;
+        let customerPaid = parseFloat(customerPaidRaw);
+
+        if (isNaN(subtotal) || isNaN(serviceFee) || isNaN(customerPaid)) {
+            document.getElementById('errorMessage').innerText =
+                'Please enter valid numeric values for all fields and remove "$".';
+            document.getElementById('result').innerText = "";
+            return;
+        }
+
+        let totalRefund = 0;
+        for (let i = 1; i <= refundFieldsCount; i++) {
+            const refundAmountRaw = getValue(`amountRefund${i}`);
+            const quantity = parseInt(getValue(`quantity${i}`)) || 0;
+
+            if (!refundAmountRaw || isNaN(refundAmountRaw) || hasDollarSign(refundAmountRaw)) {
+                if (orderType === 'MEAL_PLAN') {
+                    document.getElementById('errorMessage').innerText =
+                        'Invalid amount. Remove "$" or double-check WSS Pricing doc. If there are discrepancies between the Admin price and the WSS pricing doc flag in #support-internal.';
+                } else {
+                    document.getElementById('errorMessage').innerText =
+                        'Please enter valid numeric values for all fields and remove "$".';
+                }
+                document.getElementById('result').innerText = "";
+                return;
+            }
+
+            const refundAmount = parseFloat(refundAmountRaw);
+
+            if (orderType === 'MEAL_PLAN' && !isRefundValid(refundAmount)) {
+                document.getElementById('errorMessage').innerText =
+                    'Invalid amount. Remove "$" or double-check WSS Pricing doc. If there are discrepancies between the Admin price and the WSS pricing doc flag in #support-internal.';
+                document.getElementById('result').innerText = "";
+                return;
+            }
+
+            totalRefund += refundAmount * quantity;
+        }
+
+        if (subtotal <= 0 || serviceFee < 0 || customerPaid < 0 || totalRefund < 0) {
+            document.getElementById('errorMessage').innerText =
+                'Please enter positive values only.';
+            document.getElementById('result').innerText = "";
+            return;
+        }
+
+        document.getElementById('errorMessage').innerText = "";
+
+        let effectivePaidAmount = subtotal - promoDiscount;
+        let refundRatio = totalRefund / effectivePaidAmount;
+
+        // Round proportional values BEFORE adding to total
+        let proportionalServiceFee = Math.round((serviceFee * refundRatio) * 100) / 100;
+        let proportionalSalesTax = Math.round((salesTax * refundRatio) * 100) / 100;
+
+        totalRefund += proportionalServiceFee + proportionalSalesTax;
+
+        let refundRatioPercentage = (refundRatio * 100).toFixed(2);
+
+        document.getElementById('result').innerHTML = `
+            <strong>Total Partial Refund:</strong> $${totalRefund.toFixed(2)}<br>
+            <strong>Refund Ratio:</strong> ${refundRatio.toFixed(4)} (${refundRatioPercentage}%)<br>
+            <strong>Proportional Service Fee:</strong> $${proportionalServiceFee.toFixed(2)}<br>
+            <strong>Proportional Sales Tax:</strong> $${proportionalSalesTax.toFixed(2)}
+        `;
+    }
+</script>
+
+</body>
+</html>
